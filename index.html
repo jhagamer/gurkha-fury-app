@@ -1,0 +1,163 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gurkha Fury</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+:root{--bg:#0D1118;--card:#151B26;--in:#1D2534;--tx:#F3F6FA;--t2:#9AA5B8;--t3:#687387;--ac:#FF4655;--ln:#ffffff1a;--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+body{font:14px Inter,sans-serif;color:var(--tx);background:linear-gradient(118deg,transparent 62%,#ff46550f 62% 66%,transparent 66% 69%,#ffffff08 69% 70%,transparent 70%),var(--bg);display:flex;flex-direction:column}
+#sil{position:fixed;top:26px;right:-12px;width:210px;opacity:.07;pointer-events:none}
+.bar{display:flex;justify-content:space-between;padding:5px 16px;font:9px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--t3);border-bottom:1px solid var(--ln)}
+main{flex:1;min-height:0;overflow:auto;padding:16px;position:relative}h2{font-size:19px}h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
+.hot{border-left:3px solid var(--ac)}.card.hot{border-radius:0;clip-path:var(--cut)}
+input,select,textarea{width:100%;height:44px;padding:0 14px;margin-bottom:8px;border-radius:8px;border:1px solid var(--ln);background:var(--in);color:var(--tx);font:14px Inter,sans-serif}input:focus,textarea:focus{outline:1px solid var(--ac)}
+textarea,select[multiple]{height:100px;padding:10px}
+button{width:100%;min-height:44px;border:0;background:var(--ac);color:#fff;font:700 13px Inter,sans-serif;margin-bottom:8px;clip-path:var(--cut)}
+.alt{background:var(--in);color:var(--tx)}small,.mono{font:11px 'JetBrains Mono',monospace;color:var(--t2)}
+nav{display:flex;background:var(--card);border-top:1px solid var(--ln)}
+nav button{display:grid;justify-items:center;align-content:center;gap:3px;height:60px;margin:0;background:none;color:var(--t3);font-size:10px;clip-path:none;border-top:2px solid transparent}nav .on{color:var(--ac);border-color:var(--ac)}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:80px;height:80px;margin:24px auto 12px;background:var(--ac);clip-path:var(--cut);display:grid;place-items:center;font:700 26px 'JetBrains Mono',monospace}
+.hd{margin:-16px -16px 12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.av{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--in);border:1px solid var(--ln);font-weight:700;color:var(--ac);text-transform:uppercase}.av img{width:100%;height:100%;object-fit:cover}.big{width:104px;height:104px;font-size:34px;margin:0 auto 8px}
+.row{display:flex;gap:12px;align-items:center;margin:0 -16px;padding:11px 16px;border-bottom:1px solid var(--ln)}
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;background:#ff465526;color:var(--ac);font:700 9px 'JetBrains Mono',monospace}.soft{background:var(--in);color:var(--t2)}
+.chips,.tabs{display:flex;gap:6px;margin-bottom:10px}.chips button{width:auto;min-height:30px;padding:0 14px;border-radius:20px;clip-path:none}
+.tabs button{background:none;clip-path:none;color:var(--t2);border-bottom:2px solid var(--ln)}.tabs .on{color:var(--ac);border-color:var(--ac)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.grid img{width:100%;aspect-ratio:1;object-fit:cover}
+summary{padding:12px;border:1px solid var(--ln);border-radius:8px;background:var(--card);margin-bottom:8px;font-weight:600}
+main.chat{display:flex;flex-direction:column;padding:0;overflow:hidden}.chat .hd{margin:0;justify-content:flex-start}
+#ms{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column}#ms>:first-child{margin-top:auto}
+.bub{align-self:flex-start;max-width:82%;padding:7px 10px;margin-top:6px;border-radius:12px 12px 12px 3px;background:var(--card);overflow-wrap:anywhere;flex:none}.bub.mine{align-self:flex-end;background:#3a1d28;border-radius:12px 12px 3px 12px}.bub b{font-size:11px;color:var(--ac)}.bub small{display:block;text-align:right;font-size:9px}.bub img{display:block;max-width:100%;border-radius:8px}
+.send{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--ln)}.send input{margin:0;border-radius:22px}.send button{width:44px;flex:none;margin:0;padding:0;border-radius:50%;clip-path:none;display:grid;place-items:center}
+#toast{position:fixed;left:16px;right:16px;bottom:76px;z-index:10;margin:0}
+#ld{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:12px;background:#0D1118cc}#ld[hidden]{display:none}
+#ld i{width:44px;height:44px;border-radius:50%;border:3px solid var(--in);border-top-color:var(--ac);animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<svg id="sil" viewBox="0 0 220 230" fill="#fff"><polygon points="45,10 215,10 175,215 10,215" opacity=".05" stroke="#fff"/><path d="M18 190L205 28M34 212L216 54M168 24h28v28" stroke="#fff" opacity=".3" fill="none"/><circle cx="132" cy="64" r="22" opacity=".22"/><path d="M110 56l44-8 12 14-52 5z" opacity=".34"/><path d="M88 215l10-99 26-24 28 4 30 30 10 89z" opacity=".18"/><path d="M122 94l-18 64 34 14 16-70z" opacity=".26"/></svg>
+<div class="bar"><span>// LOBBY · SECTOR NP</span><span>PUBG // MLBB OPS</span></div>
+<div id="ld" role="status"><i></i><small>LOADING…</small></div>
+<main id="v"></main><nav id="n"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://akgprpdvlqefxtwrrjlo.supabase.co',KEY='sb_publishable_G540R3btwCGcgU-caPyDFg_-h8Aw7dH';
+let busy=0;const net=async(...a)=>{if(/rest\/v1\/messages|object\/sign/.test(a[0]))return fetch(...a);busy++;document.getElementById('ld').hidden=false;try{return await fetch(...a)}finally{if(!--busy)document.getElementById('ld').hidden=true}};
+const db=supabase.createClient(URL_,KEY,{global:{fetch:net}}),v=document.getElementById('v'),n=document.getElementById('n');
+const BUILD=0,REPO='',PUSH=false;
+const PN=()=>PUSH&&window.Capacitor?.Plugins?.PushNotifications;
+let token,listening;
+async function setupPush(){const p=PN();if(!p)return;
+ if(!listening){listening=1;await p.addListener('registration',t=>{token=t.value;db.rpc('save_token',{p_token:token}).then(ok)});
+  await p.addListener('pushNotificationActionPerformed',a=>{const c=a.notification.data?.chat;if(c&&me)openChat(c)});
+  await p.createChannel({id:'alerts',name:'Messages and alerts',importance:4,vibration:true});await p.createChannel({id:'quiet',name:'Busy group (silent)',importance:2})}
+ if((await p.requestPermissions()).receive==='granted')await p.register()}
+async function checkUpdate(){if(!REPO)return;try{const r=await(await fetch('https://api.github.com/repos/'+REPO+'/releases/latest')).json(),a=r.assets?.[0];
+ if(+String(r.tag_name).slice(1)>BUILD&&a&&confirm('A new version is available. Download it now?'))window.open(a.browser_download_url,'_blank')}catch(e){console.warn(e)}}
+const ROLES=['admin','manager','partner','coach','media','player'];
+let me,people=[],chat=null,tab='home';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const is=(...r)=>r.includes(me.role),name=id=>{const p=people.find(x=>x.id===id);return esc(p?p.username||p.email.split('@')[0]:'?')};
+const IC={home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',chat:'M4 4h16v12H9l-5 4z',agent:'M12 2l10 10-10 10L2 12zM12 9v6M9 12h6',news:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',clip:'M8 12l7-7a3.5 3.5 0 015 5l-9 9a5 5 0 01-7-7l8-8',send:'M3 11l18-8-8 18-2-8z'};
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const pub=p=>db.storage.from('avatars').getPublicUrl(p).data.publicUrl;
+const av=(path,label,c='')=>`<div class="av ${c}">${path?`<img src="${pub(path)}" alt="">`:label.slice(0,2)}</div>`;
+const person=(id,c)=>av(people.find(p=>p.id===id)?.avatar,name(id),c);
+window.alert=t=>{document.getElementById('toast')?.remove();document.body.insertAdjacentHTML('beforeend',`<div id="toast" class="card hot" role="alert">${esc(t)}</div>`);setTimeout(()=>document.getElementById('toast')?.remove(),4000)};
+async function shrink(file){const i=await createImageBitmap(file),k=Math.min(1,1024/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
+async function upload(bucket,folder,input){const path=folder+'/'+Date.now()+'.jpg';ok(await db.storage.from(bucket).upload(path,await shrink(input.files[0]),{contentType:'image/jpeg'}));return path}
+const pick=(label,fn)=>`<label class="card" style="display:block;text-align:center">${label}<input type="file" accept="image/*" hidden onchange="${fn}"></label>`;
+const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
+const inp=(id,ph,type='text')=>`<input id="${id}" type="${type}" placeholder="${ph}">`;
+const opts=a=>a.map(x=>`<option value="${x.id||x}">${x.id?name(x.id):x}</option>`).join('');
+const picked=id=>[...$(id).selectedOptions].map(o=>o.value);
+const ok=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+
+async function auth(body){const {data}=await db.auth.getSession();
+ const r=await net(URL_+'/functions/v1/auth',{method:'POST',headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+(data.session?.access_token||KEY)},body:JSON.stringify(body)});
+ const j=await r.json();if(j.error){alert(j.error);throw j.error}return j}
+
+function login(email='',next){n.innerHTML='';$('ld').hidden=true;
+ v.innerHTML=`<div style="text-align:center"><div class="logo">GF</div><h2>GURKHA FURY</h2><p class="mono">ESPORTS TEAM PORTAL • NEPAL</p></div><br>
+ <div class="card"><small>Invite-only workspace. Use your admin-registered email.</small></div>${inp('e','Team email address','email')}
+ ${next==='code'?inp('c','6-digit code','tel')+inp('p','New password (8+ characters)','password'):''}${next==='password'?inp('p','Password','password'):''}
+ ${btn(next?'Sign in':'Continue','submit()')}<p class="mono" style="text-align:center">Forgot password? Ask your admin</p>`;
+ $('e').value=email;window.submit=async()=>{const e=$('e').value;
+  if(!next||e!==email)return login(e,(await auth({action:'status',email:e})).next);
+  const r=await auth(next==='code'?{action:'activate',email:e,code:$('c').value,password:$('p').value}:{action:'login',email:e,password:$('p').value});
+  await db.auth.setSession(r.session);start()}}
+
+async function start(){const {data}=await db.auth.getSession();if(!data.session)return login();
+ people=ok(await db.from('members').select('*'));me=people.find(p=>p.auth_id===data.session.user.id);
+ if(!me||me.status!=='active'){await db.auth.signOut();return login()}go('home');setupPush();checkUpdate()}
+
+async function go(t){tab=t;chat=null;v.className='';
+ const tabs=['home','chat',...(is('admin','manager','coach')?['agent']:[]),'news','settings'];
+ 
+ n.innerHTML=tabs.map(x=>btn(icon(x)+x[0].toUpperCase()+x.slice(1),`go('${x}')`,x===t?'on':'')).join('');
+ v.innerHTML='';await pages[t]();$('ld').hidden=!busy}
+
+const head=(t,sub,extra='')=>`<div class="hd"><div><h2>${t}</h2><small>${sub}</small></div>${extra}</div>`;
+const fold=(t,body)=>`<details><summary>${t}</summary>${body}</details>`;
+const card=x=>`<div class="card ${x.everyone?'':'hot'}"><span class="tag">${x.everyone?'AUDIENCE: EVERYONE':'TARGETED: '+esc(x.roles.join(', ').toUpperCase())}</span> <small>${new Date(x.created_at).toLocaleDateString()}</small><p><b>${esc(x.title)}</b></p><p><small>${esc(x.body)}</small></p><small>By ${name(x.author_id)}</small></div>`;
+const pages={
+async home(){const [s,a]=await Promise.all([db.from('scrims').select('*,scrim_players(player_id)').gte('ends_at',new Date().toISOString()).order('starts_at'),db.from('news').select('*').order('id',{ascending:false}).limit(1)]).then(r=>r.map(ok));
+ v.innerHTML=head(`Namaste, ${name(me.id)} <span class="tag">${me.role.toUpperCase()}</span>`,new Date().toLocaleDateString('en',{weekday:'long'}).toUpperCase()+(me.games.length?' • '+esc(me.games.join(', ')):''),av(me.avatar,name(me.id)))+
+ `<div class="two"><div class="card" onclick="go('chat')"><b>Team Chat</b><br><small>Open messages ✉</small></div>${is('admin','manager','coach')?`<div class="card" onclick="go('agent')"><b>AI Agent</b><br><small>Reports & drafts ◈</small></div>`:''}</div>
+ <h3 onclick="go('news')">Latest announcements · View all →</h3>${a.map(card).join('')||'<div class="card">No announcements yet.</div>'}<h3>Upcoming scrims</h3>`+
+ (s.map(x=>`<div class="card hot"><b>${esc(x.name)}</b><br><small>${new Date(x.starts_at).toLocaleString()}<br>${x.scrim_players.map(p=>name(p.player_id)).join(', ')}</small></div>`).join('')||'<div class="card">No scrims for you yet.</div>')+
+ (is('admin','manager')?fold('+ Post a scrim',`${inp('sn','Scrim name')}<small>Start and end</small>${inp('ss','','datetime-local')}${inp('se','','datetime-local')}<select id="sp" multiple>${opts(people.filter(p=>p.role==='player'))}</select>${btn('Post scrim','addScrim()')}`):'')},
+async chat(){const mine=ok(await db.from('chat_members').select('chat_id').eq('member_id',me.id)).map(x=>x.chat_id);
+ const c=ok(await db.from('chats').select('*,chat_members(member_id),messages(body,created_at)').in('id',mine).order('id',{referencedTable:'messages',ascending:false}).limit(1,{referencedTable:'messages'}));
+ v.innerHTML=head('Chats','TEAM MESSAGES','<span class="tag soft">NO CALLS</span>')+`<input placeholder="⌕ Search chats" oninput="find(this.value)"><div class="chips">${btn('All',"find('')")}${btn('Groups',"find('',1)",'alt')}</div>`+
+ (c.map(x=>{const t=title(x),m=x.messages[0];return `<div class="row" data-g="${x.is_group?1:0}" onclick="openChat('${x.id}')">${x.is_group?av(x.photo,t):person(x.chat_members.find(m=>m.member_id!==me.id)?.member_id)}<div style="flex:1;min-width:0"><b>${t}</b><br><small>${m?esc((m.body||'Photo').slice(0,34)):'No messages yet'}</small></div><small>${m?new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small></div>`}).join('')||'<div class="card">No chats yet. Start one below.</div>')+
+ `<h3></h3>`+fold('+ New message',`<select id="dm">${opts(people.filter(p=>p.id!==me.id))}</select>${btn('Open chat','newDm()')}`)+
+ (is('admin')?fold('+ Create group',`${inp('gn','Group name')}<select id="gm" multiple>${opts(people.filter(p=>p.id!==me.id))}</select>${btn('Create group','newGroup()')}`):'')},
+agent(){v.innerHTML=head('AI Agent','REPORTS & DRAFTS')+'<div class="two">'+['Weekly Report','Monthly Report','Upcoming Scrims','Draft Announcement'].map(t=>`<div class="card"><b>${t}</b></div>`).join('')+'</div><div class="card">These start working in the next update, once a provider key is added.</div>'},
+async news(f){const a=ok(await db.from('news').select('*').order('id',{ascending:false})).filter(x=>!f||x.roles.includes(me.role));
+ v.innerHTML=head('Team News','ANNOUNCEMENTS & DIRECTIVES')+`<div class="chips">${btn('All Feed','pages.news()',f?'alt':'')}${btn('My Role','pages.news(1)',f?'':'alt')}</div>`+(a.map(card).join('')||'<div class="card">No news here yet.</div>')+
+ (is('admin','media')?fold('+ Create news',`${inp('nt','Title')}<textarea id="nb" placeholder="Body"></textarea><small>Pick roles, or none for everyone</small><select id="nr" multiple>${opts(ROLES)}</select>${btn('Publish','addNews()')}`):'')},
+settings(){const uid=me.uid.match(/.{4}/g).join('-');v.innerHTML=head('Settings','ACCOUNT')+`<div class="card hot"><div style="display:flex;gap:12px;align-items:center">${av(me.avatar,name(me.id))}<div><b>${name(me.id)}</b> <span class="tag">${me.role.toUpperCase()}</span><br><small>${esc(me.email)}</small></div></div><p><small>16-DIGIT UNIQUE ID (UID)</small><br><b class="mono">${uid}</b></p>${pick('Upload profile photo','setAvatar(this)')+btn('Copy UID',`navigator.clipboard.writeText('${me.uid}')`,'alt')}</div>`+
+ (is('admin')?fold('⚡ Admin Toolkit <span class="tag">ADMIN ONLY</span>',`<label class="card" style="display:block">Upload Firebase key (.json) for notifications<input type="file" accept=".json,application/json" hidden onchange="pushKey(this)"></label>${inp('ae','Email','email')}<select id="ar">${opts(ROLES)}</select>${btn('Create 6-digit code','addUser()')}`+people.map(p=>`<div class="row" onclick="newCode('${p.id}')">${person(p.id)}<div><b>${esc(p.email)}</b><br><small>${p.role} · ${p.status}${p.id===me.id?'':' · tap for new code'}</small></div></div>`).join('')):'')+
+ fold('Change UID to Username ›',`${inp('un','3–20 letters, numbers, _')}${btn('Change username','setName()')}`)+fold('Change Password ›',`${inp('po','Current password','password')}${inp('pn','New password','password')}${btn('Change password','setPass()')}`)+`<small>Build ${BUILD}</small>`+btn('Log out','logout()','alt')}
+};
+const title=x=>x.is_group?esc(x.name):name(x.chat_members.find(m=>m.member_id!==me.id)?.member_id);
+Object.assign(window,{go,pages,
+find(q,g){document.querySelectorAll('.row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())&&(!g||r.dataset.g==='1')?'':'none')},
+async addScrim(){const s=ok(await db.from('scrims').insert({name:$('sn').value,starts_at:new Date($('ss').value),ends_at:new Date($('se').value)}).select().single());
+ const ids=picked('sp');if(ids.length)ok(await db.from('scrim_players').insert(ids.map(player_id=>({scrim_id:s.id,player_id}))));go('home')},
+async newDm(){openChat(ok(await db.rpc('start_dm',{p_other:$('dm').value})))},
+async newGroup(){const c=ok(await db.from('chats').insert({is_group:true,name:$('gn').value}).select().single());
+ ok(await db.from('chat_members').insert([me.id,...picked('gm')].map(member_id=>({chat_id:c.id,member_id}))));openChat(c.id)},
+async openChat(id){const c=ok(await db.from('chats').select('*,chat_members(member_id)').eq('id',id).single());
+ const m=ok(await db.from('messages').select('*').eq('chat_id',id).order('id',{ascending:false}).limit(100)).reverse();
+ chat=id;v.className='chat';const other=c.chat_members.find(x=>x.member_id!==me.id)?.member_id,k=c.chat_members.length;
+ v.innerHTML=`<div class="hd"><span onclick="go('chat')" style="font-size:22px">←</span><div style="display:flex;gap:10px;align-items:center;flex:1" ${c.is_group?`onclick="info('${id}')"`:''}>${c.is_group?av(c.photo,esc(c.name)):person(other)}<div><b>${title(c)}</b><br><small>${c.is_group?k+(k===1?' member':' members')+' · tap for group info':esc(people.find(p=>p.id===other)?.role||'')}</small></div></div></div><div id="ms"><span></span></div>
+ <div class="send"><label class="av" aria-label="Attach photo">${icon('clip')}<input type="file" accept="image/*" hidden onchange="photo(this)"></label><input id="mt" placeholder="Message" onkeydown="if(event.key==='Enter')send()">${btn(icon('send'),'send()')}</div>`;for(const x of m)await show(x)},
+async info(id,t='members'){const c=ok(await db.from('chats').select('*,chat_members(member_id)').eq('id',id).single());chat=null;v.className='';
+ const ids=c.chat_members.map(x=>x.member_id);let body='';
+ if(t==='members')body=`<small>${ids.length} in this group</small>`+ids.map(i=>`<div class="row">${person(i)}<div style="flex:1"><b>${name(i)}</b></div><span class="tag">${(people.find(p=>p.id===i)?.role||'').toUpperCase()}</span></div>`).join('')+(is('admin')?`<h3>Add member</h3><select id="am">${opts(people.filter(p=>!ids.includes(p.id)))}</select>${btn('Add to group',`addMember('${id}')`)}`:'');
+ if(t==='media'){const f=ok(await db.from('messages').select('file_path').eq('chat_id',id).not('file_path','is',null).order('id',{ascending:false}).limit(60));
+  const u=f.length?ok(await db.storage.from('chat').createSignedUrls(f.map(x=>x.file_path),3600)):[];body=u.length?`<div class="grid">${u.map(x=>`<img src="${x.signedUrl}" alt="Shared photo">`).join('')}</div>`:'<div class="card">No photos shared yet.</div>'}
+ if(t==='settings')body=`<h3>Mute notifications</h3><div class="chips">${[['8 hours',8],['1 week',168],['Always',876000],['Unmute',0]].map(([l,h])=>btn(l,`mute('${id}',${h})`,'alt')).join('')}</div>`+(is('admin')?pick('Change group photo',`groupPhoto(this,'${id}')`):'')+btn('Leave group',`leave('${id}')`,'alt');
+ v.innerHTML=`<div class="hd" style="justify-content:flex-start"><span onclick="openChat('${id}')" style="font-size:22px">←</span><b>Group info</b></div>${av(c.photo,esc(c.name),'big')}<h2 style="text-align:center;margin-bottom:10px">${esc(c.name)}</h2><div class="tabs">${['members','media','settings'].map(x=>btn(x[0].toUpperCase()+x.slice(1),`info('${id}','${x}')`,x===t?'on':'')).join('')}</div>`+body},
+async mute(id,h){ok(await db.from('mutes').upsert({member_id:me.id,chat_id:id,until:new Date(Date.now()+h*36e5)}));alert(h?'Group muted':'Group unmuted')},
+async pushKey(i){ok(await db.rpc('set_push_key',{p_json:await i.files[0].text()}));alert('Notification key saved')},
+async addMember(id){ok(await db.from('chat_members').insert({chat_id:id,member_id:$('am').value}));info(id)},
+async leave(id){if(confirm('Leave this group?')){ok(await db.from('chat_members').delete().eq('chat_id',id).eq('member_id',me.id));go('chat')}},
+async groupPhoto(i,id){const path=await upload('avatars','g'+id,i);ok(await db.from('chats').update({photo:path}).eq('id',id));info(id,'settings')},
+async setAvatar(i){const path=await upload('avatars',me.id,i);ok(await db.rpc('set_avatar',{p_path:path}));me.avatar=path;go('settings')},
+async photo(i){const id=chat,path=await upload('chat',id,i);show(ok(await db.from('messages').insert({chat_id:id,sender_id:me.id,file_path:path}).select().single()))},
+async send(){const body=$('mt').value.trim();if(!body)return;$('mt').value='';show(ok(await db.from('messages').insert({chat_id:chat,sender_id:me.id,body}).select().single()))},
+async addNews(){const roles=picked('nr');ok(await db.from('news').insert({author_id:me.id,title:$('nt').value,body:$('nb').value,roles,everyone:!roles.length}));go('news')},
+async setName(){if(!/^[A-Za-z0-9_]{3,20}$/.test($('un').value))return alert('Username: 3–20 letters, numbers or _ (no spaces or dots)');ok(await db.rpc('set_username',{p_name:$('un').value}));start()},
+async setPass(){await auth({action:'change_password',password:$('po').value,newPassword:$('pn').value});alert('Password changed')},
+async addUser(){const c=ok(await db.rpc('admin_add_member',{p_email:$('ae').value,p_role:$('ar').value}));alert('Code (valid 24h): '+c);people=ok(await db.from('members').select('*'));go('settings')},
+async newCode(id){if(id!==me.id&&confirm('Reset login and make a new code?'))alert('Code: '+ok(await db.rpc('admin_reset_code',{p_member:id})))},
+async logout(){if(token)await db.rpc('drop_token',{p_token:token});await db.auth.signOut();login()}});
+async function show(m){if(m.chat_id!==chat||$('m'+m.id))return;const p=people.find(x=>x.id===m.sender_id),mine=m.sender_id===me.id;
+ $('ms').insertAdjacentHTML('beforeend',`<div id="m${m.id}" class="bub ${mine?'mine':p&&['admin','manager','coach','partner'].includes(p.role)?'hot':''}">${mine?'':`<b>${name(m.sender_id)} · ${p?.role||''}</b><br>`}${m.file_path?'<img alt="Photo">':''}${esc(m.body||'')}<small>${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`);
+ const end=()=>{const b=$('ms');if(b)b.scrollTop=b.scrollHeight};end();
+ if(m.file_path){const img=$('m'+m.id).querySelector('img');img.onload=end;img.src=(await db.storage.from('chat').createSignedUrl(m.file_path,3600)).data?.signedUrl}}
+db.channel('m').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(x.new.chat_id===chat)show(x.new)}).subscribe();
+start();
+</script></body></html>

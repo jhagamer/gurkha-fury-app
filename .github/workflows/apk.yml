@@ -1,0 +1,33 @@
+name: Build APK
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - name: Signing key
+        env: { KEY: "${{ secrets.KEYSTORE_B64 }}" }
+        run: |
+          test -n "$KEY" || { echo "Add the KEYSTORE_B64 secret first"; exit 1; }
+          mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore
+      - name: Build
+        run: |
+          mkdir www && cp index.html www/
+          sed -i "s#const BUILD=0,REPO=''#const BUILD=$GITHUB_RUN_NUMBER,REPO='$GITHUB_REPOSITORY'#" www/index.html
+          if [ -f google-services.json ]; then sed -i "s/PUSH=false/PUSH=true/" www/index.html; fi
+          npm init -y
+          npm i @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/android@6.1.2 @capacitor/push-notifications@6.0.2
+          npx cap init "Gurkha Fury" gg.gurkhafury.app --web-dir www
+          npx cap add android
+          if [ -f google-services.json ]; then cp google-services.json android/app/; fi
+          sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+          cd android && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../gurkha-fury.apk
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v$GITHUB_RUN_NUMBER" gurkha-fury.apk --title "Build $GITHUB_RUN_NUMBER" --notes "App update"
