@@ -1,5 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gurkha Fury</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/gurkha-fury-logo.svg">
+<link rel="apple-touch-icon" href="assets/gurkha-fury-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Bebas+Neue&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%}
 :root{--bg:#0D1118;--card:#151B26;--in:#1D2534;--tx:#F3F6FA;--t2:#9AA5B8;--t3:#687387;--ac:#FF4655;--ln:#ffffff1a;--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
@@ -16,7 +18,7 @@ button{width:100%;min-height:44px;border:0;background:var(--ac);color:#fff;font:
 nav{display:flex;background:var(--card);border-top:1px solid var(--ln)}
 nav button{display:grid;justify-items:center;align-content:center;gap:3px;height:60px;margin:0;background:none;color:var(--t3);font-size:10px;clip-path:none;border-top:2px solid transparent}nav .on{color:var(--ac);border-color:var(--ac)}
 svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.logo{width:80px;height:80px;margin:24px auto 12px;background:var(--ac);clip-path:var(--cut);display:grid;place-items:center;font:700 26px 'JetBrains Mono',monospace}
+.logo{width:80px;height:80px;margin:24px auto 12px;overflow:hidden;border-radius:50%;border:2px solid #fff;box-shadow:0 0 24px #ff465533}.logo img{width:100%;height:100%;object-fit:cover}
 .hd{margin:-16px -16px 12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .av{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--in);border:1px solid var(--ln);font-weight:700;color:var(--ac);text-transform:uppercase}.av img{width:100%;height:100%;object-fit:cover}.big{width:104px;height:104px;font-size:34px;margin:0 auto 8px}
 .row{display:flex;gap:12px;align-items:center;margin:0 -16px;padding:11px 16px;border-bottom:1px solid var(--ln)}
@@ -77,7 +79,7 @@ async function auth(body){const {data}=await db.auth.getSession();
  const j=await r.json();if(j.error){alert(j.error);throw j.error}return j}
 
 function login(email='',next){n.innerHTML='';$('ld').hidden=true;
- v.innerHTML=`<div style="text-align:center"><div class="logo">GF</div><h2>GURKHA FURY</h2><p class="mono">ESPORTS TEAM PORTAL • NEPAL</p></div><br>
+ v.innerHTML=`<div style="text-align:center"><div class="logo"><img src="assets/gurkha-fury-logo.svg" alt="Gurkha Fury"></div><h2>GURKHA FURY</h2><p class="mono">ESPORTS TEAM PORTAL • NEPAL</p></div><br>
  <div class="card"><small>Invite-only workspace. Use your admin-registered email.</small></div>${inp('e','Team email address','email')}
  ${next==='code'?inp('c','6-digit code','tel')+inp('p','New password (8+ characters)','password'):''}${next==='password'?inp('p','Password','password'):''}
  ${btn(next?'Sign in':'Continue','submit()')}<p class="mono" style="text-align:center">Forgot password? Ask your admin</p>`;

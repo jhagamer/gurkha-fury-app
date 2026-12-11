@@ -17,7 +17,7 @@ jobs:
           mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - name: Build
         run: |
-          mkdir www && cp index.html www/
+          mkdir www && cp index.html www/ && cp -r assets www/
           sed -i "s#const BUILD=0,REPO=''#const BUILD=$GITHUB_RUN_NUMBER,REPO='$GITHUB_REPOSITORY'#" www/index.html
           if [ -f google-services.json ]; then sed -i "s/PUSH=false/PUSH=true/" www/index.html; fi
           npm init -y
@@ -25,6 +25,12 @@ jobs:
           npx cap init "Gurkha Fury" gg.gurkhafury.app --web-dir www
           npx cap add android
           if [ -f google-services.json ]; then cp google-services.json android/app/; fi
+          mkdir -p android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
+          cp assets/gurkha-fury-logo-mdpi.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp assets/gurkha-fury-logo-hdpi.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp assets/gurkha-fury-logo-xhdpi.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp assets/gurkha-fury-logo-xxhdpi.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp assets/gurkha-fury-logo-xxxhdpi.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
           cd android && ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../gurkha-fury.apk

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#20283a"/>
+      <stop offset=".72" stop-color="#0c1019"/>
+      <stop offset="1" stop-color="#07090e"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g fill="none" stroke="#f4f6fb" stroke-linecap="round">
+    <path d="M108 512C108 288 288 108 512 108s404 180 404 404" stroke-width="42" opacity=".95"/>
+    <path d="M65 654C158 360 356 156 624 174" stroke-width="18" opacity=".82"/>
+    <path d="M94 772c200-235 483-265 724-132" stroke-width="27" opacity=".74"/>
+  </g>
+  <g fill="#090c13" stroke="#090c13" stroke-linejoin="round">
+    <path d="L0 0" fill="none"/>
+    <path d="M168 542l176-110 54-74 62 48 78-126 94 132 66-54 72 92 118 92H168z" stroke-width="20"/>
+  </g>
+  <g fill="#f4f6fb">
+    <path d="M398 406l140-220 134 220-42-28-92-118-76 118z"/>
+    <path d="M292 500l106-94 68-102 70 102 51-62 94 156z" opacity=".92"/>
+  </g>
+  <g fill="#090c13">
+    <path d="M462 406l76-120 62 120-62-42z"/>
+    <path d="M398 406l68-102 70 102-70-38z"/>
+  </g>
+  <path d="M176 570h672l-62 44H238z" fill="#090c13"/>
+  <text x="512" y="572" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="88" font-weight="700" letter-spacing="18" text-anchor="middle">GURKHA</text>
+  <path d="M89 725c165-87 290-183 430-281-108 152-211 278-337 399z" fill="#f7f8fb"/>
+  <path d="M322 779c147-251 264-374 542-486-173 169-270 321-391 522z" fill="#ff4655"/>
+  <text x="512" y="827" fill="#fff" font-family="Georgia,'Times New Roman',serif" font-size="250" font-style="italic" font-weight="700" text-anchor="middle">Fury</text>
+  <g fill="none" stroke="#090c13" stroke-width="16" opacity=".55">
+    <path d="M104 851c252 55 470 48 744-72"/>
+    <path d="M198 912c202 24 402 9 588-59"/>
+  </g>
+</svg>
