@@ -41,6 +41,367 @@ main.chat{display:flex;flex-direction:column;padding:0;overflow:hidden}.chat .hd
 <div class="bar"><span>// LOBBY · SECTOR NP</span><span>PUBG // MLBB OPS</span></div>
 <div id="ld" role="status"><i></i><small>LOADING…</small></div>
 <main id="v"></main><nav id="n"></nav>
+<script>
+/* Gurkha Fury - Competitive Hub, AI window, Discord window, delete helper. */
+(function () {
+  let o, stack = [];
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const h = s => { const d = document.createElement('div'); d.innerHTML = s.trim(); return d.firstChild; };
+  const T = d => d ? new Date(d).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+  const loc = d => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+  const iso = v => v ? new Date(v).toISOString() : null;
+  const nm = m => m?.full_name || m?.username || '?';
+  const Q = async p => { const { data, error } = await p; if (error) throw error; return data; };
+  const R = (n, a) => Q(o.sb.rpc(n, a));
+  const adm = () => o.me.role === 'admin';
+  const mgr = () => ['admin', 'manager'].includes(o.me.role);
+  const hubRole = () => ['admin', 'manager', 'coach'].includes(o.me.role);
+  const opts = (rows, v, l, sel) => rows.map(r => `<option value="${E(r[v])}"${r[v] === sel ? ' selected' : ''}>${E(typeof l === 'function' ? l(r) : r[l])}</option>`).join('');
+
+  function toast(m) { const t = h(`<div class="ht">${E(m)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+  const fail = e => toast(e?.message || String(e));
+  const act = async (fn, again) => { try { await fn(); again && again(); } catch (e) { fail(e); } };
+
+  function css() {
+    if (document.getElementById('hubcss')) return;
+    const s = document.createElement('style'); s.id = 'hubcss';
+    s.textContent = `.hw{position:fixed;inset:0;z-index:900;background:#0d0f14;color:#e8eaf0;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s ease;font:14px Inter,system-ui,sans-serif}
+.hw.in{transform:none}.hw *{box-sizing:border-box}.hw .hh{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #232733;background:#12151c}.hw .hh b{flex:1;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.hw button{width:auto;min-height:0;margin:0}.hw .hb{background:none;border:0;color:#FF4655;font-size:26px;line-height:1;padding:0 6px;clip-path:none}.hw .hc{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.hw .cd{background:#161a23;padding:12px 14px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));border-left:3px solid #FF4655;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.hw .cd small,.hw .mt{color:#8b92a5;font-size:12px}.hw .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hw .tile{text-align:center;padding:22px 8px;font-weight:700;letter-spacing:.05em}
+.hw .bt{background:#FF4655;color:#fff;border:0;padding:11px 14px;font-weight:700;letter-spacing:.04em;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.hw .bt.g{background:#232733;color:#e8eaf0}.hw .bt.r{background:#5a1f26}.hw .hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hw .hr>*{flex:1}.hw .hr>.bt{flex:none}
+.hw input,.hw select,.hw textarea{background:#0d0f14;border:1px solid #2b3040;color:#e8eaf0;padding:10px;border-radius:0;font:inherit;width:100%;height:auto;margin:0}.hw textarea{min-height:80px}.hw input[type=checkbox]{width:auto;margin:0}
+.hw label{font-size:11px;color:#8b92a5;text-transform:uppercase;letter-spacing:.06em;display:flex;flex-direction:column;gap:4px}
+.hw .ch{display:inline-block;padding:2px 8px;font-size:11px;background:#232733;color:#cfd3df}.hw .ch.ok{background:#164b2c;color:#7dffb0}.hw .ch.no{background:#5a1f26;color:#ff9aa5}.hw .ch.wa{background:#4a3b12;color:#ffd36b}
+.hw .tp{background:#FF4655;color:#fff;font-size:10px;padding:1px 6px;margin-left:6px;font-weight:700;letter-spacing:.05em}
+.hw .pbar{height:8px;background:#232733}.hw .pbar i{display:block;height:100%;background:#FF4655}.hw .ld,.hw .er{padding:30px;text-align:center;color:#8b92a5}.hw .er{color:#ff9aa5}
+.ht{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#232733;color:#fff;padding:10px 16px;z-index:1000;border-left:3px solid #FF4655;max-width:86%;font:13px sans-serif}
+.hw .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#555}.hw .dot.ok{background:#3ddc84}.hw .dot.error{background:#FF4655}
+.hw table{width:100%;border-collapse:collapse;font-size:12px}.hw td,.hw th{padding:6px 4px;text-align:left;border-bottom:1px solid #232733}.hw .sc{overflow-x:auto}`;
+    document.head.appendChild(s);
+  }
+
+  function win(title, render) {
+    const w = h(`<div class="hw"><div class="hh"><button class="hb">‹</button><b>${E(title)}</b></div><div class="hc"></div></div>`);
+    document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in'));
+    const c = w.querySelector('.hc');
+    w.querySelector('.hb').onclick = () => { w.cleanup && w.cleanup(); w.classList.remove('in'); setTimeout(() => w.remove(), 220); stack = stack.filter(x => x !== w); };
+    w.run = async () => { const y = c.scrollTop; try { await render(c, w, w.run); } catch (e) { c.innerHTML = `<div class="er">${E(e.message || e)}</div>`; } c.scrollTop = y; };
+    c.innerHTML = '<div class="ld">Loading...</div>'; w.run(); stack.push(w); return w;
+  }
+
+  const players = () => Q(o.sb.from('members').select('id,full_name,username').eq('role', 'player').eq('status', 'active').order('full_name'));
+  const games = () => Q(o.sb.from('games').select('id,name').eq('active', true).order('sort'));
+  const myLineups = () => Q(o.sb.from('lineups').select('id,name,game_id,active,team_size').order('name'));
+
+  /* ---------- HUB HOME ---------- */
+  // native=true renders with the app's own card styles (used on the Hub tab)
+  async function pending(c, native) {
+    if (!mgr()) return; css();
+    const p = await Q(o.sb.from('temp_assignments').select('id,temp_role,scrim_name,members:member_id(full_name,username)').eq('status', 'pending'));
+    const k = native ? { cd: 'card hot', ok: '', no: 'alt', row: 'display:flex;gap:8px;margin-top:8px' } : { cd: 'cd', ok: 'bt', no: 'bt r', row: '' };
+    const again = () => pending(c, native).catch(fail);
+    c.innerHTML = p.length ? `<h3>Borrow requests</h3>` + p.map(x => `<div class="${k.cd}"><b>${E(nm(x.members))} <span class="${native ? 'tag' : 'tp'}">TEMPORARY PLAYER</span></b><br><small>${E(x.scrim_name)} - ${E(x.temp_role || 'no role')}</small><div class="${native ? '' : 'hr'}" style="${k.row}"><button class="${k.ok}" data-a="${x.id}">Approve</button><button class="${k.no}" data-r="${x.id}">Reject</button></div></div>`).join('') : '';
+    c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(() => R('decide_borrow', { p_id: b.dataset.a, p_approve: true }), again));
+    c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => act(() => R('decide_borrow', { p_id: b.dataset.r, p_approve: false }), again));
+  }
+  const open = k => ({ lineups, scrims: () => scrims(), analytics, coach })[k]();
+  const closeAll = () => [...stack].forEach(w => w.querySelector('.hb').click());
+  function openHub() {
+    css();
+    win('Competitive Hub', async c => {
+      c.innerHTML = `<div class="hgrid">${[['lineups', 'LINEUPS'], ['scrims', 'SCRIMS'], ['analytics', 'ANALYTICS'], ['coach', 'COACH PANEL']].map(([k, t]) => `<div class="cd tile" data-t="${k}">${t}</div>`).join('')}</div><div id="pend"></div>`;
+      c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => open(b.dataset.t));
+      await pending(c.querySelector('#pend'));
+    });
+  }
+
+  /* ---------- LINEUPS ---------- */
+  function lineups() {
+    win('Lineups', async (c, w, run) => {
+      const L = await Q(o.sb.from('lineups').select('id,name,game_id,active,lineup_players(count)').order('name'));
+      c.innerHTML = (adm() ? '<button class="bt" id="n">+ NEW LINEUP</button>' : '') + (L.map(l => `<div class="cd" data-id="${l.id}"><b>${E(l.name)}</b><small>${E(l.game_id)} - ${l.lineup_players[0].count} players${l.active ? '' : ' - inactive'}</small></div>`).join('') || '<div class="ld">No lineups yet</div>');
+      c.querySelectorAll('[data-id]').forEach(b => b.onclick = () => lineup(b.dataset.id));
+      const n = c.querySelector('#n');
+      if (n) n.onclick = async () => {
+        const g = await games();
+        const f = win('New lineup', async fc => {
+          fc.innerHTML = `<label>Name<input id="a"></label><label>Game<select id="b">${opts(g, 'id', 'name')}</select></label><label>Players on the field<input id="c" type="number" value="5" min="1" max="20"></label><label>Description<textarea id="d"></textarea></label><button class="bt" id="s">CREATE</button>`;
+          fc.querySelector('#s').onclick = () => act(async () => { await Q(o.sb.from('lineups').insert({ name: fc.querySelector('#a').value, game_id: fc.querySelector('#b').value, team_size: +fc.querySelector('#c').value, description: fc.querySelector('#d').value || null, created_by: o.me.id })); f.querySelector('.hb').click(); }, run);
+        });
+      };
+    });
+  }
+
+  function lineup(id) {
+    win('Lineup', async (c, w, run) => {
+      const nowIso = new Date().toISOString();
+      const [l, st, pl, sc, all, tin, tout] = await Promise.all([
+        Q(o.sb.from('lineups').select('*').eq('id', id).single()),
+        Q(o.sb.from('lineup_staff').select('member_id,kind,members(full_name,username)').eq('lineup_id', id)),
+        Q(o.sb.from('lineup_players').select('member_id,slot,role,members(full_name,username)').eq('lineup_id', id)),
+        Q(o.sb.from('scrims').select('id,name,starts_at,status').eq('lineup_id', id).order('starts_at', { ascending: false }).limit(8)),
+        mgr() ? players() : [],
+        Q(o.sb.from('temp_assignments').select('id,status,temp_role,scrim_name,ends_at,members:member_id(full_name,username)').eq('to_lineup_id', id).in('status', ['pending', 'approved']).gte('ends_at', nowIso)),
+        Q(o.sb.from('temp_assignments').select('member_id,scrim_name,ends_at,lineups:to_lineup_id(name)').eq('home_lineup_id', id).eq('status', 'approved').gte('ends_at', nowIso))]);
+      const loan = new Map(tout.map(x => [x.member_id, x]));
+      const canEdit = mgr(), taken = new Set(pl.map(x => x.member_id));
+      c.innerHTML = `<div class="cd"><b>${E(l.name)}</b><small>${E(l.game_id)} - ${l.team_size} on the field - ${l.active ? 'active' : 'inactive'}</small><small>${E(l.description || '')}</small></div>
+<div class="mt">STAFF</div>${st.map(s => `<div class="cd"><b>${E(nm(s.members))}</b><small>${s.kind}</small>${adm() ? `<button class="bt g" data-rs="${s.member_id}">Remove</button>` : ''}</div>`).join('') || '<div class="mt">none</div>'}
+${adm() ? '<div class="hr"><select id="sm"></select><select id="sk"><option>coach</option><option>manager</option></select><button class="bt" id="sa">Add</button></div>' : ''}
+<div class="mt">ROSTER</div>${pl.map(p => `<div class="cd"><b>${E(nm(p.members))}${loan.has(p.member_id) ? '<span class="tp" style="background:#4a3b12;color:#ffd36b">ON LOAN</span>' : ''}</b>${loan.has(p.member_id) ? `<small>Playing for ${E(loan.get(p.member_id).lineups?.name || "another lineup")} (${E(loan.get(p.member_id).scrim_name || "")}) until ${T(loan.get(p.member_id).ends_at)}</small>` : ''}<div class="hr">${canEdit ? `<select data-sl="${p.member_id}"><option${p.slot === 'starter' ? ' selected' : ''}>starter</option><option${p.slot === 'sub' ? ' selected' : ''}>sub</option></select><input data-ro="${p.member_id}" value="${E(p.role || '')}" placeholder="in-game role"><button class="bt g" data-rp="${p.member_id}">Remove</button>` : `<small>${p.slot} ${E(p.role || '')}</small>`}</div></div>`).join('') || '<div class="mt">empty</div>'}
+${canEdit ? '<div class="hr"><select id="pm"></select><button class="bt" id="pa">Add player</button></div>' : ''}
+${tin.length ? '<div class="mt">BORROWED PLAYERS</div>' + tin.map(t => `<div class="cd"><b>${E(nm(t.members))}<span class="tp">TEMPORARY PLAYER</span></b><small>${E(t.temp_role || 'no role')} - ${E(t.scrim_name || '')} - until ${T(t.ends_at)} - ${t.status}</small></div>`).join('') : ''}
+${adm() ? `<button class="bt g" id="ac">${l.active ? 'Set inactive' : 'Set active'}</button>` : ''}
+<div class="mt">SCRIMS</div>${sc.map(s => `<div class="cd" data-s="${s.id}"><b>${E(s.name)}</b><small>${T(s.starts_at)} - ${s.status}</small></div>`).join('') || '<div class="mt">none</div>'}`;
+      c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => scrim(+b.dataset.s));
+      c.querySelectorAll('[data-sl]').forEach(s => s.onchange = () => act(() => Q(o.sb.from('lineup_players').update({ slot: s.value }).eq('lineup_id', id).eq('member_id', s.dataset.sl))));
+      c.querySelectorAll('[data-ro]').forEach(s => s.onchange = () => act(() => Q(o.sb.from('lineup_players').update({ role: s.value || null }).eq('lineup_id', id).eq('member_id', s.dataset.ro))));
+      c.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => act(() => Q(o.sb.from('lineup_players').delete().eq('lineup_id', id).eq('member_id', b.dataset.rp)), run));
+      c.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => act(() => Q(o.sb.from('lineup_staff').delete().eq('lineup_id', id).eq('member_id', b.dataset.rs)), run));
+      const pm = c.querySelector('#pm'); if (pm) { pm.innerHTML = opts(all.filter(x => !taken.has(x.id)), 'id', nm); c.querySelector('#pa').onclick = () => act(() => Q(o.sb.from('lineup_players').insert({ lineup_id: id, member_id: pm.value })), run); }
+      const sm = c.querySelector('#sm');
+      if (sm) {
+        const staff = await Q(o.sb.from('members').select('id,full_name,username,role').in('role', ['coach', 'manager']).eq('status', 'active'));
+        sm.innerHTML = opts(staff, 'id', x => nm(x) + ' (' + x.role + ')');
+        c.querySelector('#sa').onclick = () => act(() => Q(o.sb.from('lineup_staff').insert({ lineup_id: id, member_id: sm.value, kind: c.querySelector('#sk').value })), run);
+        c.querySelector('#ac').onclick = () => act(() => Q(o.sb.from('lineups').update({ active: !l.active }).eq('id', id)), run);
+      }
+    });
+  }
+
+  /* ---------- SCRIMS ---------- */
+  function scrims() {
+    win('Scrims', async (c, w, run) => {
+      const S = await Q(o.sb.from('scrims').select('id,name,opponent,starts_at,status,lineups(name)').order('starts_at', { ascending: false }).limit(60));
+      c.innerHTML = (mgr() ? '<button class="bt" id="n">+ NEW SCRIM</button>' : '') + (S.map(s => `<div class="cd" data-s="${s.id}"><b>${E(s.name)}${s.opponent ? ' vs ' + E(s.opponent) : ''}</b><small>${E(s.lineups?.name || 'no lineup')} - ${T(s.starts_at)} - ${s.status}</small></div>`).join('') || '<div class="ld">No scrims</div>');
+      c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => scrim(+b.dataset.s));
+      const n = c.querySelector('#n'); if (n) n.onclick = () => scrimForm(null, run);
+    });
+  }
+
+  async function scrimForm(s, done) {
+    const L = (await myLineups()).filter(x => x.active);
+    const f = win(s ? 'Edit scrim' : 'New scrim', async fc => {
+      const v = k => s?.[k] ?? '';
+      fc.innerHTML = `${s ? '' : `<label>Lineup<select id="l">${opts(L, 'id', 'name')}</select></label>`}<label>Scrim name<input id="name" value="${E(v('name'))}"></label><label>Opponent<input id="opponent" value="${E(v('opponent'))}"></label>
+<div class="hr"><label>Start<input id="st" type="datetime-local" value="${loc(s?.starts_at)}"></label><label>End<input id="en" type="datetime-local" value="${loc(s?.ends_at)}"></label></div>
+<label>Check-in deadline<input id="cd" type="datetime-local" value="${loc(s?.checkin_deadline)}"></label><label>Server / region<input id="region" value="${E(v('region'))}"></label>
+<div class="hr"><label>Room ID<input id="room_id" value="${E(v('room_id'))}"></label><label>Password<input id="room_password" value="${E(v('room_password'))}"></label></div>
+<label>Voice channel link<input id="voice_link" value="${E(v('voice_link'))}"></label><label>Match instructions<textarea id="instructions">${E(v('instructions'))}</textarea></label>
+${s ? `<label>Status<select id="status">${['scheduled', 'postponed', 'cancelled', 'completed'].map(x => `<option${x === s.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}<button class="bt" id="go">SAVE</button>`;
+      const g = k => fc.querySelector('#' + k).value.trim() || null;
+      fc.querySelector('#go').onclick = () => act(async () => {
+        const row = { name: g('name'), opponent: g('opponent'), starts_at: iso(g('st')), ends_at: iso(g('en')), checkin_deadline: iso(g('cd')), region: g('region'), room_id: g('room_id'), room_password: g('room_password'), voice_link: g('voice_link'), instructions: g('instructions') };
+        if (!row.name || !row.starts_at || !row.ends_at) throw new Error('Name, start and end are required');
+        if (s) { row.status = g('status'); await Q(o.sb.from('scrims').update(row).eq('id', s.id)); }
+        else {
+          const lid = fc.querySelector('#l').value, lu = L.find(x => x.id === lid);
+          const ns = await Q(o.sb.from('scrims').insert({ ...row, lineup_id: lid, game: lu.game_id, created_by: o.me.id }).select('id').single());
+          const roster = await Q(o.sb.from('lineup_players').select('member_id').eq('lineup_id', lid));
+          if (roster.length) await Q(o.sb.from('scrim_players').insert(roster.map(r => ({ scrim_id: ns.id, player_id: r.member_id }))));
+        }
+        f.querySelector('.hb').click();
+      }, done);
+    });
+  }
+
+  function scrim(id) {
+    win('Scrim', async (c, w, run) => {
+      const [s, sp, rd, tmp] = await Promise.all([
+        Q(o.sb.from('scrims').select('*, lineups(name,team_size)').eq('id', id).single()),
+        Q(o.sb.from('scrim_players').select('player_id,attendance,checked_in_at,no_show,is_temp,temp_role,slot,members(full_name,username)').eq('scrim_id', id)),
+        R('readiness', { p_scrim: id }).catch(() => null),
+        Q(o.sb.from('temp_assignments').select('id,status,temp_role,members:member_id(full_name,username)').eq('scrim_id', id).in('status', ['pending', 'approved']))]);
+      const staff = o.me.role === 'admin' || (hubRole() && s.lineup_id), mine = sp.find(p => p.player_id === o.me.id);
+      const open = !['cancelled', 'completed'].includes(s.status);
+      const chip = a => `<span class="ch ${a === 'available' ? 'ok' : a === 'unavailable' ? 'no' : a === 'late' || a === 'unsure' ? 'wa' : ''}">${a}</span>`;
+      c.innerHTML = `<div class="cd"><b>${E(s.name)}${s.opponent ? ' vs ' + E(s.opponent) : ''}</b><small>${E(s.lineups?.name || '')} - ${s.status.toUpperCase()}</small><small>${T(s.starts_at)} - ${T(s.ends_at)}</small><small>Check-in by ${T(s.checkin_deadline)} ${s.region ? '- ' + E(s.region) : ''}</small></div>
+${s.room_id ? `<div class="cd"><small>ROOM</small><b>ID ${E(s.room_id)} / ${E(s.room_password || '-')}</b>${s.voice_link ? `<small>${E(s.voice_link)}</small>` : ''}</div>` : ''}
+${s.instructions ? `<div class="cd"><small>INSTRUCTIONS</small>${E(s.instructions)}</div>` : ''}
+${rd ? `<div class="cd"><small>MATCH READINESS ${rd.score}% - ${rd.confirmed}/${rd.players} confirmed - ${rd.checked_in} checked in${rd.coach_approved ? ' - coach approved' : ''}</small><div class="pbar"><i style="width:${rd.score}%"></i></div></div>` : ''}
+${mine && open ? `<div class="cd"><small>YOUR ATTENDANCE</small><div class="hr">${['available', 'late', 'unavailable', 'unsure'].map(a => `<button class="bt ${mine.attendance === a ? '' : 'g'}" data-at="${a}">${a}</button>`).join('')}</div><button class="bt" id="ci">${mine.checked_in_at ? 'CHECKED IN' : 'CHECK IN'}</button></div>` : ''}
+<div class="mt">ROSTER</div>${sp.map(p => `<div class="cd"><b>${E(nm(p.members))}${p.is_temp ? '<span class="tp">TEMPORARY PLAYER</span>' : ''}</b><small>${p.slot}${p.temp_role ? ' - ' + E(p.temp_role) : ''}</small><div class="hr">${chip(p.attendance)}${p.checked_in_at ? '<span class="ch ok">checked in</span>' : ''}${p.no_show ? '<span class="ch no">no-show</span>' : ''}${staff && open ? `<select data-ov="${p.player_id}"><option value="">override...</option>${['available', 'late', 'unavailable', 'unsure', 'pending'].map(a => `<option>${a}</option>`).join('')}<option value="in">mark checked in</option></select>` : ''}</div></div>`).join('') || '<div class="mt">no players</div>'}
+${tmp.length ? '<div class="mt">BORROWED</div>' + tmp.map(t => `<div class="cd"><b>${E(nm(t.members))}</b><small>${t.status}</small>${mgr() ? `<button class="bt g" data-rb="${t.id}">Remove</button>` : ''}</div>`).join('') : ''}
+${staff && open ? `<div class="hr">${mgr() ? '<button class="bt" id="bo">BORROW PLAYER</button><button class="bt g" id="ed">EDIT</button>' : ''}${o.me.role !== 'manager' ? `<button class="bt g" id="ap">${s.coach_approved ? 'REVOKE APPROVAL' : 'APPROVE LINEUP'}</button>` : ''}</div>` : ''}
+${staff && s.status !== 'cancelled' ? `<div class="cd"><small>RESULT</small><div class="hr"><select id="oc">${['win', 'loss', 'draw', 'n/a'].map(x => `<option>${x}</option>`).join('')}</select><input id="nt" placeholder="score / notes" value="${E(s.result?.notes || '')}"><button class="bt" id="rs">SAVE</button></div></div>` : ''}
+<div class="hr">${o.openChat && s.chat_id ? '<button class="bt g" id="ch">MATCH CHAT</button>' : ''}${(adm() || s.created_by === o.me.id) ? '<button class="bt r" id="dl">DELETE</button>' : ''}</div>`;
+      const $ = q => c.querySelector(q);
+      c.querySelectorAll('[data-at]').forEach(b => b.onclick = () => act(() => R('set_attendance', { p_scrim: id, p_status: b.dataset.at }), run));
+      $('#ci') && ($('#ci').onclick = () => act(() => R('check_in', { p_scrim: id }), run));
+      c.querySelectorAll('[data-ov]').forEach(x => x.onchange = () => x.value && act(() => R('staff_set_attendance', x.value === 'in' ? { p_scrim: id, p_player: x.dataset.ov, p_status: 'available', p_checked_in: true } : { p_scrim: id, p_player: x.dataset.ov, p_status: x.value }), run));
+      c.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => act(() => R('remove_borrow', { p_id: b.dataset.rb }), run));
+      $('#bo') && ($('#bo').onclick = () => borrow(id, run));
+      $('#ed') && ($('#ed').onclick = () => scrimForm(s, run));
+      $('#ap') && ($('#ap').onclick = () => act(() => R('approve_lineup', { p_scrim: id, p_approved: !s.coach_approved }), run));
+      $('#rs') && ($('#rs').onclick = () => act(() => R('save_scrim_result', { p_scrim: id, p_outcome: $('#oc').value, p_result: { notes: $('#nt').value } }), run));
+      $('#ch') && ($('#ch').onclick = () => { closeAll(); o.openChat(s.chat_id); });
+      $('#dl') && ($('#dl').onclick = () => del('scrims', id, () => w.querySelector('.hb').click()));
+    });
+  }
+
+  function borrow(scrimId, done) {
+    win('Borrow a player', async (c, w) => {
+      c.innerHTML = '<input id="q" placeholder="Search by name or game"><div id="r"></div>';
+      const load = async () => {
+        const rows = await R('borrowable_players', { p_scrim: scrimId, p_q: c.querySelector('#q').value });
+        c.querySelector('#r').innerHTML = rows.map(p => `<div class="cd"><b>${E(nm(p))}</b><small>${E((p.games || []).join(', '))} - from ${E((p.home_lineups || []).join(', ') || 'no lineup')}</small><small>${p.available ? '<span class="ch ok">available</span>' : '<span class="ch no">busy: ' + E(p.conflict) + '</span>'}</small>${p.available ? `<div class="hr"><input placeholder="temporary role" data-r="${p.member_id}"><select data-sl="${p.member_id}"><option>starter</option><option>sub</option></select><button class="bt" data-b="${p.member_id}">Request</button></div>` : ''}</div>`).join('') || '<div class="ld">No players found</div>';
+        c.querySelectorAll('[data-b]').forEach(b => b.onclick = () => act(async () => {
+          await R('request_borrow', { p_scrim: scrimId, p_player: b.dataset.b, p_role: c.querySelector(`[data-r="${b.dataset.b}"]`).value || null, p_slot: c.querySelector(`[data-sl="${b.dataset.b}"]`).value });
+          toast(adm() ? 'Player added' : 'Request sent for approval'); w.querySelector('.hb').click(); done && done();
+        }));
+      };
+      let t; c.querySelector('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => load().catch(fail), 300); };
+      await load();
+    });
+  }
+
+  /* ---------- ANALYTICS + COACH PANEL ---------- */
+  function analytics() {
+    win('Analytics', async (c, w, run) => {
+      const L = await myLineups();
+      c.innerHTML = `<div class="hr"><select id="l"><option value="">All lineups</option>${opts(L, 'id', 'name')}</select></div><div class="hr"><input id="f" type="date"><input id="t" type="date"></div><button class="bt" id="go">APPLY</button><div id="o"></div>`;
+      const load = async () => {
+        const v = k => c.querySelector('#' + k).value || null;
+        const d = await R('hub_analytics', { p_lineup: v('l'), p_from: v('f') ? iso(v('f')) : null, p_to: v('t') ? iso(v('t') + 'T23:59:59') : null });
+        c.querySelector('#o').innerHTML = `<div class="mt" style="margin:10px 0">LINEUPS</div>${d.lineups.map(l => `<div class="cd"><b>${E(l.name)}</b><small>${l.scrims_played} scrims - ${l.wins}W ${l.losses}L ${l.draws}D - ${l.temp_participations} temp participations</small></div>`).join('') || '<div class="mt">no data yet</div>'}
+<div class="mt" style="margin:10px 0">PLAYERS</div><div class="sc"><table><tr><th>Player</th><th>Att%</th><th>Sc</th><th>NS</th><th>Late</th><th>Can</th><th>Tmp</th></tr>${d.players.map(p => `<tr><td>${E(p.full_name)}</td><td>${p.attendance_pct}</td><td>${p.scrims}</td><td>${p.no_shows}</td><td>${p.late}</td><td>${p.cancelled}</td><td>${p.temp_scrims}</td></tr>`).join('')}</table></div>`;
+      };
+      c.querySelector('#go').onclick = () => load().catch(fail); await load();
+    });
+  }
+
+  function coach() {
+    win('Coach Panel', async c => {
+      const L = await myLineups();
+      c.innerHTML = `<label>Lineup<select id="l">${opts(L, 'id', 'name')}</select></label><div id="p"></div>`;
+      const load = async () => {
+        const id = c.querySelector('#l').value; if (!id) return;
+        const pl = await Q(o.sb.from('lineup_players').select('member_id,slot,role,members(full_name,username)').eq('lineup_id', id));
+        c.querySelector('#p').innerHTML = pl.map(p => `<div class="cd" data-p="${p.member_id}"><b>${E(nm(p.members))}</b><small>${p.slot} ${E(p.role || '')} - tap for stats, notes, tasks</small></div>`).join('') || '<div class="ld">No players</div>';
+        c.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPlayer(b.dataset.p));
+      };
+      c.querySelector('#l').onchange = () => load().catch(fail); await load();
+    });
+  }
+
+  /* ---------- PLAYER (coach view) ---------- */
+  function radar(ax) {
+    const n = ax.length, pt = (i, r) => { const t = -Math.PI / 2 + 2 * Math.PI * i / n; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)]; };
+    const ring = k => ax.map((_, i) => pt(i, 70 * k).map(x => x.toFixed(1)).join(',')).join(' ');
+    const val = ax.map((a, i) => pt(i, 70 * Math.max(0, Math.min(100, +a.value || 0)) / 100).map(x => x.toFixed(1)).join(',')).join(' ');
+    return `<svg viewBox="0 0 200 200" style="width:100%;max-width:280px;align-self:center">${[.33, .66, 1].map(k => `<polygon points="${ring(k)}" fill="none" stroke="#2b3040"/>`).join('')}<polygon points="${val}" fill="#FF465544" stroke="#FF4655" stroke-width="2"/>${ax.map((a, i) => { const [x, y] = pt(i, 88); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="#8b92a5" font-size="9" text-anchor="middle">${E(a.name)}</text>`; }).join('')}</svg>`;
+  }
+  function openPlayer(id) {
+    css();
+    win('Player', async (c, w, run) => {
+      const [m, G] = await Promise.all([Q(o.sb.from('members').select('id,full_name,username').eq('id', id).single()), games()]);
+      const gid = w.gid = w.gid || G[0]?.id;
+      const [sc, notes, tr, ms] = await Promise.all([
+        Q(o.sb.from('pentagon_scores').select('axes,note,created_at').eq('member_id', id).eq('game_id', gid).order('created_at', { ascending: false }).limit(2)),
+        Q(o.sb.from('coach_notes').select('kind,body,created_at').eq('member_id', id).eq('game_id', gid).order('created_at', { ascending: false }).limit(30)),
+        Q(o.sb.from('training').select('id,title,detail,priority,status,due_at').eq('member_id', id).eq('game_id', gid).order('created_at', { ascending: false }).limit(20)),
+        Q(o.sb.from('match_stats').select('rating,matches!inner(title,outcome,played_at,game_id)').eq('member_id', id).eq('matches.game_id', gid).limit(10))]);
+      const ax = Array.isArray(sc[0]?.axes) ? sc[0].axes : [], prev = Array.isArray(sc[1]?.axes) ? sc[1].axes : [];
+      c.innerHTML = `<div class="cd"><b>${E(nm(m))}</b></div><select id="g">${opts(G, 'id', 'name', gid)}</select>
+<div class="mt">PERFORMANCE (latest pentagon)</div><div class="hr"><select id="pd"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button class="bt" id="pc">RECALCULATE</button></div>${ax.length >= 3 ? radar(ax) + ax.map(a => { const p = prev.find(x => x.name === a.name), d = p && a.value != null && p.value != null ? a.value - p.value : null; return `<small class="mt">${E(a.name)}: ${a.value ?? 'no data'}${d != null ? ' (' + (d >= 0 ? '+' : '') + d + ' vs previous)' : ''}</small>`; }).join('') : '<div class="mt">No pentagon score for this game yet</div>'}
+<div class="mt">RECENT MATCHES</div>${ms.map(x => `<div class="cd"><b>${E(x.matches.title || 'Match')}</b><small>${E(x.matches.outcome)} - rating ${x.rating ?? '-'}</small></div>`).join('') || '<div class="mt">none</div>'}
+<div class="mt">COACH NOTES</div>${notes.map(n => `<div class="cd"><small>${n.kind.toUpperCase()} - ${T(n.created_at)}</small>${E(n.body)}</div>`).join('') || '<div class="mt">none</div>'}
+<div class="hr"><select id="nk">${['note', 'strength', 'weakness'].map(x => `<option>${x}</option>`).join('')}</select></div><textarea id="nb" placeholder="Private coach note"></textarea><button class="bt" id="na">ADD NOTE</button>
+<div class="mt">IMPROVEMENT TASKS</div>${tr.map(t => `<div class="cd"><b>${E(t.title)}</b><small>${t.priority} - ${t.status}${t.due_at ? ' - due ' + T(t.due_at) : ''}</small>${E(t.detail || '')}<div class="hr"><button class="bt g" data-ts="${t.id}|done">Done</button><button class="bt g" data-ts="${t.id}|missed">Missed</button></div></div>`).join('') || '<div class="mt">none</div>'}
+<input id="tt" placeholder="New task or goal"><input id="td" placeholder="Details"><div class="hr"><select id="tp">${['low', 'medium', 'high'].map(x => `<option${x === 'medium' ? ' selected' : ''}>${x}</option>`).join('')}</select><input id="tu" type="datetime-local"></div><button class="bt" id="ta">ASSIGN TASK</button>`;
+      const $ = q => c.querySelector(q);
+      $('#g').onchange = () => { w.gid = $('#g').value; run(); };
+      $('#pc').onclick = () => act(async () => { await R('compute_pentagon', { p_member: id, p_game: gid, p_days: +$('#pd').value }); toast('Pentagon updated'); }, run);
+      $('#na').onclick = () => act(() => Q(o.sb.from('coach_notes').insert({ member_id: id, game_id: gid, kind: $('#nk').value, body: $('#nb').value, author_id: o.me.id })), run);
+      $('#ta').onclick = () => act(() => Q(o.sb.from('training').insert({ member_id: id, game_id: gid, title: $('#tt').value, detail: $('#td').value || null, priority: $('#tp').value, due_at: iso($('#tu').value), author_id: o.me.id })), run);
+      c.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { const [tid, st] = b.dataset.ts.split('|'); act(() => Q(o.sb.from('training').update({ status: st, done_at: st === 'done' ? new Date().toISOString() : null }).eq('id', tid)), run); });
+    });
+  }
+
+  /* ---------- DISCORD (Admin toolkit) ---------- */
+  function openDiscord() {
+    css();
+    win('Discord webhooks', async (c, w, run) => {
+      const [H, L] = await Promise.all([Q(o.sb.from('discord_hooks').select('id,label,active,lineups(name)').order('created_at')), myLineups()]);
+      c.innerHTML = `<div class="cd"><label>Lineup<select id="l">${opts(L, 'id', 'name')}</select></label><label>Label<input id="lb" placeholder="e.g. Main roster channel"></label><label>Webhook URL<input id="u" placeholder="https://discord.com/api/webhooks/..."></label><button class="bt" id="a">ADD WEBHOOK</button></div>` +
+        H.map(x => `<div class="cd"><b>${E(x.label || 'Webhook')}</b><small>${E(x.lineups?.name)} - ${x.active ? 'on' : 'off'}</small><div class="hr"><button class="bt g" data-t="${x.id}" data-v="${x.active}">${x.active ? 'Turn off' : 'Turn on'}</button><button class="bt r" data-d="${x.id}">Delete</button></div></div>`).join('');
+      c.querySelector('#a').onclick = () => act(() => Q(o.sb.from('discord_hooks').insert({ lineup_id: c.querySelector('#l').value, label: c.querySelector('#lb').value || null, url: c.querySelector('#u').value.trim() })), run);
+      c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => act(() => Q(o.sb.from('discord_hooks').update({ active: b.dataset.v !== 'true' }).eq('id', b.dataset.t)), run));
+      c.querySelectorAll('[data-d]').forEach(b => b.onclick = () => confirm('Delete this webhook?') && act(() => Q(o.sb.from('discord_hooks').delete().eq('id', b.dataset.d)), run));
+    });
+  }
+
+  /* ---------- AI WINDOW (Admin toolkit) ---------- */
+  const PCOLS = 'id,name,kind,key_hint,enabled,status,last_error,last_test_at,credit_limit';
+  function openAI() {
+    css();
+    win('AI', async (c, w, run) => {
+      const P = await Q(o.sb.from('ai_providers').select(PCOLS).order('sort'));
+      c.innerHTML = `<div class="hr"><button class="bt" id="rt">TASK ROUTING</button><button class="bt g" id="us">USAGE & ERRORS</button></div>` + P.map(p => `<div class="cd" data-p="${p.id}"><b><span class="dot ${p.status}"></span> ${E(p.name)}</b><small>${p.enabled ? 'ENABLED' : 'off'} - key ${E(p.key_hint || 'not set')}</small></div>`).join('');
+      c.querySelectorAll('[data-p]').forEach(b => b.onclick = () => provider(b.dataset.p, run));
+      c.querySelector('#rt').onclick = routing; c.querySelector('#us').onclick = usage;
+    });
+  }
+
+  function provider(id, done) {
+    win('Provider', async (c, w, run) => {
+      const [p, M] = await Promise.all([Q(o.sb.from('ai_providers').select(PCOLS).eq('id', id).single()), Q(o.sb.from('ai_models').select('model,enabled').eq('provider_id', id).order('model'))]);
+      c.innerHTML = `<div class="cd"><b><span class="dot ${p.status}"></span> ${E(p.name)}</b><small>${E(p.last_error || (p.last_test_at ? 'Last test OK ' + T(p.last_test_at) : 'Not tested yet'))}</small></div>
+<label>API key (${E(p.key_hint || 'not set')})<input id="k" type="password" placeholder="paste new key" autocomplete="off"></label><label>Credit limit (USD, optional)<input id="cl" type="number" step="0.01" value="${p.credit_limit ?? ''}"></label>
+<div class="hr"><button class="bt" id="sv">SAVE</button><button class="bt g" id="ts">TEST & LOAD MODELS</button></div>
+<div class="mt">MODELS - tick the ones you want to use (${M.filter(m => m.enabled).length} selected)</div><input id="f" placeholder="filter models"><div id="ml" style="display:flex;flex-direction:column;gap:6px">${M.map(m => `<label style="flex-direction:row;align-items:center;text-transform:none;color:#e8eaf0;font-size:13px" data-m="${E(m.model)}"><input type="checkbox" style="width:auto"${m.enabled ? ' checked' : ''}>${E(m.model)}</label>`).join('') || '<div class="mt">Test the key to load models</div>'}</div>
+<button class="bt ${p.enabled ? 'r' : ''}" id="en">${p.enabled ? 'DISABLE PROVIDER' : 'ENABLE PROVIDER'}</button>`;
+      const $ = q => c.querySelector(q);
+      $('#sv').onclick = () => act(() => R('admin_save_provider', { p_id: id, p_api_key: $('#k').value || null, p_credit_limit: $('#cl').value === '' ? null : +$('#cl').value }), run);
+      $('#ts').onclick = () => act(async () => { toast('Testing...'); const { data, error } = await o.sb.functions.invoke('ai', { body: { action: 'test', provider: id } }); if (error) throw error; toast(data.ok ? 'Key works - ' + data.models.length + ' models' : data.error); }, run);
+      $('#f').oninput = e => c.querySelectorAll('[data-m]').forEach(l => l.style.display = l.dataset.m.toLowerCase().includes(e.target.value.toLowerCase()) ? '' : 'none');
+      c.querySelectorAll('[data-m] input').forEach(i => i.onchange = () => act(() => Q(o.sb.from('ai_models').update({ enabled: i.checked }).eq('provider_id', id).eq('model', i.parentNode.dataset.m))));
+      $('#en').onclick = () => act(async () => {
+        if (!p.enabled && (p.status !== 'ok' || !M.some(m => m.enabled))) throw new Error('Test the key and tick at least one model first');
+        await Q(o.sb.from('ai_providers').update({ enabled: !p.enabled }).eq('id', id));
+      }, () => { run(); done && done(); });
+    });
+  }
+
+  function routing() {
+    win('AI task routing', async (c, w, run) => {
+      const [T_, P, M] = await Promise.all([Q(o.sb.from('ai_tasks').select('*').order('sort')), Q(o.sb.from('ai_providers').select('id,name').eq('enabled', true)), Q(o.sb.from('ai_models').select('provider_id,model').eq('enabled', true))]);
+      const sel = (task, pk, mk, pv, mv) => `<div class="hr"><select data-t="${task}" data-k="${pk}"><option value="">auto</option>${opts(P, 'id', 'name', pv)}</select><select data-t="${task}" data-k="${mk}"><option value="">auto</option>${opts(M.filter(m => m.provider_id === pv), 'model', 'model', mv)}</select></div>`;
+      c.innerHTML = '<div class="mt">Auto = the app picks any enabled provider. Fallback is used if the first one fails.</div>' + T_.map(t => `<div class="cd"><b>${E(t.label)}</b>${sel(t.task, 'provider_id', 'model', t.provider_id, t.model)}<small>fallback</small>${sel(t.task, 'fallback_provider_id', 'fallback_model', t.fallback_provider_id, t.fallback_model)}</div>`).join('');
+      c.querySelectorAll('select[data-t]').forEach(s => s.onchange = () => act(() => {
+        const patch = { [s.dataset.k]: s.value || null }; if (s.dataset.k.endsWith('provider_id')) patch[s.dataset.k === 'provider_id' ? 'model' : 'fallback_model'] = null;
+        return Q(o.sb.from('ai_tasks').update(patch).eq('task', s.dataset.t));
+      }, run));
+    });
+  }
+
+  function usage() {
+    const w = win('AI usage (live)', async c => {
+      const [U, P] = await Promise.all([Q(o.sb.from('ai_usage').select('provider_id,model,tokens_in,tokens_out,cost_usd,ok,error,at,task').order('at', { ascending: false }).limit(300)), Q(o.sb.from('ai_providers').select('id,name,credit_limit,enabled'))]);
+      const agg = {}; U.forEach(u => { const a = agg[u.provider_id] ??= { calls: 0, tok: 0, cost: 0, err: 0 }; a.calls++; a.tok += u.tokens_in + u.tokens_out; a.cost += +u.cost_usd; a.err += u.ok ? 0 : 1; });
+      const rows = P.filter(p => agg[p.id] || p.enabled);
+      const cr = {}; await Promise.all(rows.filter(p => p.id === 'openrouter').map(async p => { const { data } = await o.sb.functions.invoke('ai', { body: { action: 'credits', provider: p.id } }); if (data?.total != null) cr[p.id] = data; }));
+      c.innerHTML = (rows.map(p => { const a = agg[p.id] || { calls: 0, tok: 0, cost: 0, err: 0 }, lim = p.credit_limit, pc = lim ? Math.min(100, a.cost / lim * 100) : 0; return `<div class="cd"><b>${E(p.name)}</b><small>${a.calls} calls - ${a.tok} tokens - $${a.cost.toFixed(4)} - ${a.err} errors</small>${lim ? `<div class="pbar"><i style="width:${pc}%"></i></div><small>$${a.cost.toFixed(2)} of $${lim} limit</small>` : ''}${cr[p.id] ? `<small>Provider balance: $${(cr[p.id].total - cr[p.id].used).toFixed(2)} left</small>` : ''}</div>`; }).join('') || '<div class="ld">No usage yet</div>') +
+        '<div class="mt">RECENT ERRORS</div>' + (U.filter(u => !u.ok).slice(0, 15).map(u => `<div class="cd"><small>${T(u.at)} - ${E(u.provider_id)} / ${E(u.model)}</small>${E(u.error)}</div>`).join('') || '<div class="mt">none</div>');
+    });
+    const ch = o.sb.channel('ai_usage_live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ai_usage' }, () => w.run()).subscribe();
+    w.cleanup = () => o.sb.removeChannel(ch);
+  }
+
+  /* ---------- DELETE (messages, news, scrims) ---------- */
+  function del(table, id, after) {
+    if (!['messages', 'news', 'scrims'].includes(table)) return;
+    if (!confirm('Delete this permanently?')) return;
+    act(async () => { const r = await Q(o.sb.from(table).delete().eq('id', id).select('id')); if (!r.length) throw new Error('You cannot delete this'); toast('Deleted'); }, after);
+  }
+
+  window.Hub = { init(x) { o = x; css(); }, openHub, openAI, openDiscord, del, open, pending, closeAll, openPlayer, openScrim: scrim, newScrim(done) { css(); scrimForm(null, done); } };
+})();
+
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const URL_='https://akgprpdvlqefxtwrrjlo.supabase.co',KEY='sb_publishable_G540R3btwCGcgU-caPyDFg_-h8Aw7dH';
@@ -60,7 +421,7 @@ const ROLES=['admin','manager','partner','coach','media','player'];
 let me,people=[],chat=null,tab='home';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const is=(...r)=>r.includes(me.role),name=id=>{const p=people.find(x=>x.id===id);return esc(p?p.username||p.full_name||p.email.split('@')[0]:'Member')};
-const IC={home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',chat:'M4 4h16v12H9l-5 4z',agent:'M12 2l10 10-10 10L2 12zM12 9v6M9 12h6',news:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',clip:'M8 12l7-7a3.5 3.5 0 015 5l-9 9a5 5 0 01-7-7l8-8',send:'M3 11l18-8-8 18-2-8z'};
+const IC={hub:'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z',home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',chat:'M4 4h16v12H9l-5 4z',agent:'M12 2l10 10-10 10L2 12zM12 9v6M9 12h6',news:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',clip:'M8 12l7-7a3.5 3.5 0 015 5l-9 9a5 5 0 01-7-7l8-8',send:'M3 11l18-8-8 18-2-8z'};
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
 const pub=p=>db.storage.from('avatars').getPublicUrl(p).data.publicUrl;
 const av=(path,label,c='')=>`<div class="av ${c}">${path?`<img src="${pub(path)}" alt="">`:label.slice(0,2)}</div>`;
@@ -91,41 +452,42 @@ function login(email='',next){n.innerHTML='';$('ld').hidden=true;
 
 async function start(){const {data}=await db.auth.getSession();if(!data.session)return login();
  people=ok(await db.from('members').select('*'));me=people.find(p=>p.auth_id===data.session.user.id);
- if(!me||me.status!=='active'){await db.auth.signOut();return login()}go('home');setupPush();checkUpdate()}
+ if(!me||me.status!=='active'){await db.auth.signOut();return login()}Hub.init({sb:db,me,openChat:id=>openChat(id)});go('home');setupPush();checkUpdate()}
 
 async function go(t){tab=t;people=ok(await db.from('members').select('*'));chat=null;v.className='';
- const tabs=['home','chat',...(is('admin','manager','coach')?['agent']:[]),'news','settings'];
+ const tabs=['home','chat',...(is('admin','manager','coach')?['agent','hub']:[]),'news','settings'];
  
  n.innerHTML=tabs.map(x=>btn(icon(x)+x[0].toUpperCase()+x.slice(1),`go('${x}')`,x===t?'on':'')).join('');
  v.innerHTML='';await pages[t]();$('ld').hidden=!busy}
 
 const head=(t,sub,extra='')=>`<div class="hd"><div><h2>${t}</h2><small>${sub}</small></div>${extra}</div>`;
 const fold=(t,body)=>`<details><summary>${t}</summary>${body}</details>`;
-const card=x=>`<div class="card ${x.everyone?'':'hot'}"><span class="tag">${x.everyone?'AUDIENCE: EVERYONE':'TARGETED: '+esc(x.roles.join(', ').toUpperCase())}</span> <small>${new Date(x.created_at).toLocaleDateString()}</small><p><b>${esc(x.title)}</b></p><p><small>${esc(x.body)}</small></p><small>By ${name(x.author_id)}</small></div>`;
+const card=x=>`<div class="card ${x.everyone?'':'hot'}"><span class="tag">${x.everyone?'AUDIENCE: EVERYONE':'TARGETED: '+esc(x.roles.join(', ').toUpperCase())}</span> <small>${new Date(x.created_at).toLocaleDateString()}</small><p><b>${esc(x.title)}</b></p><p><small>${esc(x.body)}</small></p><small>By ${name(x.author_id)}</small>${is('admin')||x.author_id===me.id?` <small style="float:right" onclick="Hub.del('news',${x.id},()=>go(tab))">🗑 delete</small>`:''}</div>`;
 const pages={
-async home(){const [s,a]=await Promise.all([db.from('scrims').select('*,scrim_players(player_id)').gte('ends_at',new Date().toISOString()).order('starts_at'),db.from('news').select('*').order('id',{ascending:false}).limit(1)]).then(r=>r.map(ok));
+async home(){const [s,a]=await Promise.all([db.from('scrims').select('*,lineups(name)').gte('ends_at',new Date().toISOString()).order('starts_at'),db.from('news').select('*').order('id',{ascending:false}).limit(1)]).then(r=>r.map(ok));
  v.innerHTML=head(`Namaste, ${name(me.id)} <span class="tag">${me.role.toUpperCase()}</span>`,new Date().toLocaleDateString('en',{weekday:'long'}).toUpperCase()+(me.games.length?' • '+esc(me.games.join(', ')):''),av(me.avatar,name(me.id)))+
  `<div class="two"><div class="card" onclick="go('chat')"><b>Team Chat</b><br><small>Open messages ✉</small></div>${is('admin','manager','coach')?`<div class="card" onclick="go('agent')"><b>AI Agent</b><br><small>Reports & drafts ◈</small></div>`:''}</div>
  <h3 onclick="go('news')">Latest announcements · View all →</h3>${a.map(card).join('')||'<div class="card">No announcements yet.</div>'}<h3>Upcoming scrims</h3>`+
- (s.map(x=>`<div class="card hot"><b>${esc(x.name)}</b><br><small>${new Date(x.starts_at).toLocaleString()}<br>${x.scrim_players.map(p=>name(p.player_id)).join(', ')}</small></div>`).join('')||'<div class="card">No scrims for you yet.</div>')+
- (is('admin','manager')?fold('+ Post a scrim',`${inp('sn','Scrim name')}<small>Start and end</small>${inp('ss','','datetime-local')}${inp('se','','datetime-local')}<select id="sp" multiple>${opts(people.filter(p=>p.role==='player'))}</select>${btn('Post scrim','addScrim()')}`):'')},
+ (s.map(x=>`<div class="card hot" onclick="Hub.openScrim(${x.id})"><b>${esc(x.name)}${x.opponent?' vs '+esc(x.opponent):''}</b> <span class="tag soft">${x.status.toUpperCase()}</span><br><small>${esc(x.lineups?.name||'')} · ${new Date(x.starts_at).toLocaleString()}</small></div>`).join('')||'<div class="card">No scrims for you yet.</div>')+
+ (is('admin','manager')?btn('+ Post a scrim',"Hub.newScrim(()=>go('home'))"):'')},
 async chat(){const mine=ok(await db.from('chat_members').select('chat_id').eq('member_id',me.id)).map(x=>x.chat_id);
  const c=ok(await db.from('chats').select('*,chat_members(member_id),messages(body,created_at)').in('id',mine).order('id',{referencedTable:'messages',ascending:false}).limit(1,{referencedTable:'messages'}));
  v.innerHTML=head('Chats','TEAM MESSAGES','<span class="tag soft">NO CALLS</span>')+`<input placeholder="⌕ Search chats" oninput="find(this.value)"><div class="chips">${btn('All',"find('')")}${btn('Groups',"find('',1)",'alt')}</div>`+
  (c.map(x=>{const t=title(x),m=x.messages[0];return `<div class="row" data-g="${x.is_group?1:0}" onclick="openChat('${x.id}')">${x.is_group?av(x.photo,t):person(x.chat_members.find(m=>m.member_id!==me.id)?.member_id)}<div style="flex:1;min-width:0"><b>${t}</b><br><small>${m?esc((m.body||'Photo').slice(0,34)):'No messages yet'}</small></div><small>${m?new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small></div>`}).join('')||'<div class="card">No chats yet. Start one below.</div>')+
  `<h3></h3>`+fold('+ New message',`${inp('fd','Their UID or username')}${btn('Start chat','findDm()')}<small>Or pick someone you share a group with</small><select id="dm">${opts(people.filter(p=>p.id!==me.id))}</select>${btn('Open chat','newDm()')}`)+
  (is('admin')?fold('+ Create group',`${inp('gn','Group name')}<select id="gm" multiple>${opts(people.filter(p=>p.id!==me.id))}</select>${btn('Create group','newGroup()')}`):'')},
-agent(){v.innerHTML=head('AI Agent','REPORTS & DRAFTS')+'<div class="two">'+['Weekly Report','Monthly Report','Upcoming Scrims','Draft Announcement'].map(t=>`<div class="card"><b>${t}</b></div>`).join('')+'</div><div class="card">These start working in the next update, once a provider key is added.</div>'},
+agent(){v.innerHTML=head('AI Agent','REPORTS & DRAFTS')+'<div class="two">'+[['Weekly Report','report_weekly','Write the weekly report for my players.'],['Monthly Report','report_monthly','Write the monthly report for my players.'],['Upcoming Scrims','agent_chat','Summarize my upcoming scrims.'],['Draft Announcement','announcement_draft','']].map(([t,k,q])=>`<div class="card" onclick="ask('${k}','${q}')"><b>${t}</b></div>`).join('')+'</div>'+inp('aq','Ask anything, or type the topic to draft')+btn('Ask','ask()')+'<div id="ai"></div>'},
 async news(f){const a=ok(await db.from('news').select('*').order('id',{ascending:false})).filter(x=>!f||x.roles.includes(me.role));
  v.innerHTML=head('Team News','ANNOUNCEMENTS & DIRECTIVES')+`<div class="chips">${btn('All Feed','pages.news()',f?'alt':'')}${btn('My Role','pages.news(1)',f?'':'alt')}</div>`+(a.map(card).join('')||'<div class="card">No news here yet.</div>')+
  (is('admin','media')?fold('+ Create news',`${inp('nt','Title')}<textarea id="nb" placeholder="Body"></textarea><small>Pick roles, or none for everyone</small><select id="nr" multiple>${opts(ROLES)}</select>${btn('Publish','addNews()')}`):'')},
 settings(){const uid=me.uid.match(/.{4}/g).join('-');v.innerHTML=head('Settings','ACCOUNT')+`<div class="card hot"><div style="display:flex;gap:12px;align-items:center">${av(me.avatar,name(me.id))}<div><b>${name(me.id)}</b> <span class="tag">${me.role.toUpperCase()}</span><br><small>${esc(me.email)}</small></div></div><p><small>16-DIGIT UNIQUE ID (UID)</small><br><b class="mono">${uid}</b></p>${pick('Upload profile photo','setAvatar(this)')+btn('Copy UID',`navigator.clipboard.writeText('${me.uid}')`,'alt')}</div>`+
- (is('admin')?`<div class="card hot" onclick="go('admin')"><b>⚡ Admin Toolkit</b> <span class="tag">ADMIN ONLY</span><br><small>Members, roles and notification key ›</small></div>`:'')+
+ (is('admin')?`<div class="card hot" onclick="go('admin')"><b>⚡ Admin Toolkit</b> <span class="tag">ADMIN ONLY</span><br><small>Members, roles, AI, Discord and notification key ›</small></div>`:'')+
  fold('Change UID to Username ›',`${inp('un','3–20 letters, numbers, _')}${btn('Change username','setName()')}`)+fold('Change Password ›',`${inp('po','Current password','password')}${inp('pn','New password','password')}${btn('Change password','setPass()')}`)+`<small>Build ${BUILD}</small>`+btn('Log out','logout()','alt')}
 };
 const back=(t,f)=>`<div class="hd" style="justify-content:flex-start"><span onclick="${f}" style="font-size:22px">←</span><h2>${t}</h2></div>`;
 const roleOpts=r=>ROLES.map(x=>`<option ${x===r?'selected':''}>${x}</option>`).join('');
-pages.admin=()=>{if(!is('admin'))return go('settings');v.innerHTML=back('Members',"go('settings')")+btn('+ Add member','addForm()')+people.map(p=>`<div class="row" onclick="editUser('${p.id}')">${person(p.id)}<div style="flex:1;min-width:0"><b>${name(p.id)}</b><br><small>${esc(p.email)}<br>${p.status}</small></div><span class="tag">${p.role.toUpperCase()}</span></div>`).join('')+`<label class="card" style="display:block;margin-top:12px">Upload Firebase key (.json) for notifications<input type="file" accept=".json,application/json" hidden onchange="pushKey(this)"></label>`};
+pages.admin=()=>{if(!is('admin'))return go('settings');v.innerHTML=back('Members',"go('settings')")+btn('+ Add member','addForm()')+btn('AI providers, models & usage','Hub.openAI()','alt')+btn('Discord webhooks','Hub.openDiscord()','alt')+people.map(p=>`<div class="row" onclick="editUser('${p.id}')">${person(p.id)}<div style="flex:1;min-width:0"><b>${name(p.id)}</b><br><small>${esc(p.email)}<br>${p.status}</small></div><span class="tag">${p.role.toUpperCase()}</span></div>`).join('')+`<label class="card" style="display:block;margin-top:12px">Upload Firebase key (.json) for notifications<input type="file" accept=".json,application/json" hidden onchange="pushKey(this)"></label>`};
+pages.hub=()=>{v.innerHTML=head('Competitive Hub','LINEUPS · SCRIMS · ANALYTICS')+'<div class="two">'+[['Lineups','lineups'],['Scrims','scrims'],['Analytics','analytics'],['Coach Panel','coach']].map(([t,k])=>`<div class="card hot" onclick="Hub.open('${k}')"><b>${t}</b></div>`).join('')+'</div><div id="bq"></div>';Hub.pending($('bq'),1)};
 const title=x=>x.is_group?esc(x.name):name(x.chat_members.find(m=>m.member_id!==me.id)?.member_id);
 Object.assign(window,{go,pages,
 addForm(){v.innerHTML=back('Add member',"go('admin')")+inp('an','Full name')+inp('ae','Email','email')+`<select id="ar">${roleOpts('player')}</select>`+btn('Create 6-digit code','addUser()')},
@@ -136,8 +498,6 @@ async saveUser(id){const role=id===me.id?'admin':$('er').value;ok(await db.from(
  const ids=['manager','coach'].includes(role)?picked('ap'):[];if(ids.length)ok(await db.from('assignments').insert(ids.map(player_id=>({staff_id:id,player_id}))));await go('admin');alert('Saved')},
 async delUser(id){if(confirm('Delete this member? Their login is removed. Sent messages stay.')){ok(await db.rpc('admin_delete_member',{p_member:id}));go('admin')}},
 find(q,g){document.querySelectorAll('.row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())&&(!g||r.dataset.g==='1')?'':'none')},
-async addScrim(){const s=ok(await db.from('scrims').insert({name:$('sn').value,starts_at:new Date($('ss').value),ends_at:new Date($('se').value)}).select().single());
- const ids=picked('sp');if(ids.length)ok(await db.from('scrim_players').insert(ids.map(player_id=>({scrim_id:s.id,player_id}))));go('home')},
 async findDm(){openChat(ok(await db.rpc('find_dm',{p_handle:$('fd').value})))},
 async newDm(){if(!$('dm').value)return;openChat(ok(await db.rpc('start_dm',{p_other:$('dm').value})))},
 async newGroup(){const c=ok(await db.from('chats').insert({is_group:true,name:$('gn').value}).select().single());
@@ -167,9 +527,14 @@ async setName(){if(!/^[A-Za-z0-9_]{3,20}$/.test($('un').value))return alert('Use
 async setPass(){await auth({action:'change_password',password:$('po').value,newPassword:$('pn').value});alert('Password changed')},
 async addUser(){const c=ok(await db.rpc('admin_add_member',{p_email:$('ae').value,p_role:$('ar').value}));ok(await db.from('members').update({full_name:$('an').value.trim()||null}).eq('email',$('ae').value.trim().toLowerCase()));confirm('Login code (valid 24h): '+c);go('admin')},
 async newCode(id){if(id!==me.id&&confirm('Reset login and make a new code?'))confirm('Login code (valid 24h): '+ok(await db.rpc('admin_reset_code',{p_member:id})))},
+async ask(task,q){const topic=$('aq').value.trim();if(task==='announcement_draft'){if(!topic)return alert('Type the topic of the announcement first');q='Draft a short announcement about: '+topic}else if(!q){if(!topic)return;q=topic}
+ $('ai').innerHTML='<div class="card">Thinking…</div>';
+ const r=await db.functions.invoke('ai',{body:{task,messages:[{role:'user',content:q}]}});let t,f='';
+ if(r.error){try{t=(await r.error.context.json()).error}catch(e){t=r.error.message}}else{t=r.data.text;f=`<small>${esc(r.data.provider)} · ${esc(r.data.model)}</small>`}
+ $('ai').innerHTML=`<div class="card hot"><div style="white-space:pre-wrap">${esc(t)}</div>${f}</div>`},
 async logout(){if(token)await db.rpc('drop_token',{p_token:token});await db.auth.signOut();login()}});
 async function show(m){if(m.chat_id!==chat||$('m'+m.id))return;const p=people.find(x=>x.id===m.sender_id),mine=m.sender_id===me.id;
- $('ms').insertAdjacentHTML('beforeend',`<div id="m${m.id}" class="bub ${mine?'mine':p&&['admin','manager','coach','partner'].includes(p.role)?'hot':''}">${mine?'':`<b>${name(m.sender_id)} · ${p?.role||''}</b><br>`}${m.file_path?'<img alt="Photo">':''}${esc(m.body||'')}<small>${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`);
+ $('ms').insertAdjacentHTML('beforeend',`<div id="m${m.id}" class="bub ${mine?'mine':p&&['admin','manager','coach','partner'].includes(p.role)?'hot':''}">${mine?'':`<b>${name(m.sender_id)} · ${p?.role||''}</b><br>`}${m.file_path?'<img alt="Photo">':''}${esc(m.body||'')}<small>${new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${mine||is('admin')?`<small style="cursor:pointer" onclick="Hub.del('messages',${m.id},()=>$('m${m.id}')?.remove())">🗑 delete</small>`:''}</div>`);
  const end=()=>{const b=$('ms');if(b)b.scrollTop=b.scrollHeight};end();
  if(m.file_path){const img=$('m'+m.id).querySelector('img');img.onload=end;img.alt='Photo no longer available';const u=await media(m.file_path);if(u)img.src=u}}
 async function media(path){const store=await caches.open('media');let r=await store.match('/m/'+path);
@@ -184,6 +549,6 @@ function dress(sel){sel.hidden=true;const b=document.createElement('button');b.c
   sh.querySelector('button').onclick=close;sh.onclick=e=>{if(e.target===sh)close()}}}
 new MutationObserver(()=>v.querySelectorAll('select:not([hidden])').forEach(dress)).observe(v,{childList:true,subtree:true});
 window.onunhandledrejection=e=>alert(e.reason?.message||String(e.reason));
-db.channel('m').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(x.new.chat_id===chat)show(x.new)}).subscribe();
+db.channel('m').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},x=>{if(x.new.chat_id===chat)show(x.new)}).on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},x=>document.getElementById('m'+x.old.id)?.remove()).subscribe();
 start();
 </script></body></html>
